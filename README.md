@@ -1,0 +1,61 @@
+<p align="right"><a href="README.zh_CN.md">简体中文</a> · <strong>English</strong></p>
+
+# MMC Sensor Kit for FoloToy AI Passport
+
+An AI-first integration kit for reading **temperature, humidity, and battery percentage** from MMC BLE sensors on **FoloToy AI Passport** (`ESP32-C3` / ESP-IDF NimBLE), **other ESP32 / ARM MCUs**, and **Python** — without exposing raw vendor protocol internals.
+
+Works seamlessly alongside the five official [FoloToy AI Passport](https://gitee.com/FoloToy/ai-passport) skills (`passport-develop`, `passport-setup`, `passport-build`, `passport-device-test`, `passport-debug`).
+
+## Supported Sensors (v1.0.0)
+
+| Model | Product Name | Temperature | Humidity | Battery (%) | Scan Mode |
+| --- | --- | :---: | :---: | :---: | --- |
+| `MOT-U202` | Unicorn Pro2 (独角兽 Pro2) | Yes (`0.01 °C`) | — | Yes | Passive |
+| `MHO-C122` | Mini6toB | Yes (`0.01 °C`) | Yes (`0.01 %RH`) | Yes | Passive |
+
+## What's Inside
+
+- **`skills/mmc-ble-sensor/`** — **Self-contained** bilingual Agent Skill (`SKILL.md` / `SKILL.zh_CN.md`), integration/scenario references, and bundled `assets/mmc_sensor/` component — install just this folder and your AI can integrate sensors offline without cloning the rest of the repo.
+- **`components/mmc_sensor/`** — Drop-in ESP-IDF component containing:
+  - Public C ABI header (`include/mmc_sensor.h`)
+  - Open-source NimBLE Observer scanner (`include/mmc_scanner.h`, `src/mmc_scanner.c`)
+  - Prebuilt, stripped, zero-dependency static libraries (`lib/<target>/libmmc_sensor.a`)
+- **`lib/host/` & `python/`** — Prebuilt dynamic libraries (Windows / Linux / macOS) + zero-dependency Python `ctypes` wrapper (`python/mmc_sensor.py`) and `bleak` live-scan example.
+- **`lib/mcu/`** — Prebuilt freestanding ARM Cortex-M (`cortex-m0`, `cortex-m4-soft`, `cortex-m4-hard`) static libraries for non-ESP32 microcontrollers.
+- **`examples/`** — Copy-and-paste prompts for building custom AI Passport apps with AI coding tools.
+- **`tests/`** — Black-box C and Python integration self-tests + `SHA256SUMS.txt`.
+
+## Quick Start: Build an AI Passport App in 3 Steps
+
+1. Clone [FoloToy/ai-passport](https://gitee.com/FoloToy/ai-passport) and ensure its 5 required `passport-*` skills are active in your AI coding tool (Claude Code, Codex, Cursor, Antigravity, etc.).
+2. Install this kit's skill (`skills/mmc-ble-sensor/`) into your AI tool's skills directory (or point your AI directly at this repository).
+3. Copy any prompt from [`examples/prompts.md`](examples/prompts.md) — or describe your own scenario — and let the AI integrate `components/mmc_sensor/`, configure NimBLE Observer in `sdkconfig.defaults`, design a custom UI, build, and guide on-device testing.
+
+## Quick Start: Python (PC / Raspberry Pi)
+
+```bash
+python tests/test_python.py
+
+# Live BLE scan (requires bleak):
+pip install bleak
+python python/examples/scan_bleak.py
+```
+
+```python
+from python.mmc_sensor import parse_advertisement, parse_service_data
+
+reading = parse_advertisement(raw_ad_bytes)
+if reading:
+    print(reading.model_name, reading.temperature_c, reading.humidity_pct, reading.battery_pct)
+```
+
+## Prebuilt Target Matrix
+
+- **ESP-IDF (`components/mmc_sensor/lib/<target>/`)**: `esp32c3` (AI Passport), `esp32c2`, `esp32c6`, `esp32h2` (and `esp32`, `esp32s2`, `esp32s3` via official ESP-IDF Xtensa build).
+- **Host / Python (`lib/host/`)**: `win-x64`, `linux-x64`, `linux-arm64`, `macos-arm64`, `macos-x64`.
+- **Generic ARM MCU (`lib/mcu/`)**: `cortex-m0`, `cortex-m4-soft`, `cortex-m4-hard`.
+
+## Licensing
+
+- Skills, public headers (`mmc_sensor.h`, `mmc_scanner.h`), open-source NimBLE scanner (`mmc_scanner.c`), Python bindings, tests, and documentation: **MIT License** ([`LICENSE`](LICENSE)).
+- Prebuilt binary libraries (`.a`, `.dll`, `.so`, `.dylib`): **Free Redistributable Binary SDK License** ([`LICENSE-BINARY`](LICENSE-BINARY)). Verify integrity with [`SHA256SUMS.txt`](SHA256SUMS.txt).

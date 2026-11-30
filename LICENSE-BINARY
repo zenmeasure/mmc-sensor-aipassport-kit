@@ -1,0 +1,26 @@
+MMC Sensor Prebuilt Binary SDK License
+
+Copyright (c) 2026 MMC Sensor Kit Contributors. All rights reserved.
+
+This license applies exclusively to the prebuilt binary library files
+(*.a, *.dll, *.so, *.dylib) distributed in this repository ("Binary SDK").
+
+1. Grant of License
+   You are granted a worldwide, royalty-free, non-exclusive license to use,
+   link, copy, and redistribute the unmodified Binary SDK as part of your
+   firmware, desktop, mobile, or embedded applications (both open-source and
+   commercial).
+
+2. Conditions
+   - Retain this license notice when redistributing the Binary SDK.
+   - Do not misrepresent the origin of the Binary SDK or remove version/integrity
+     identifiers.
+
+3. Disclaimer
+   THE BINARY SDK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
