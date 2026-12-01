@@ -2,9 +2,12 @@
 
 # MMC Sensor Kit for FoloToy AI Passport
 
-An AI-first integration kit for reading **temperature, humidity, and battery percentage** from MMC BLE sensors on **FoloToy AI Passport** (`ESP32-C3` / ESP-IDF NimBLE), **other ESP32 / ARM MCUs**, and **Python** — without exposing raw vendor protocol internals.
+A cross-platform integration kit for reading **temperature, humidity, and battery percentage** from MMC BLE sensor broadcasts — without exposing raw vendor protocol internals. Pick the integration path that fits your platform:
 
-Works seamlessly alongside the five official [FoloToy AI Passport](https://gitee.com/FoloToy/ai-passport) skills (`passport-develop`, `passport-setup`, `passport-build`, `passport-device-test`, `passport-debug`).
+- **FoloToy AI Passport (`ESP32-C3` / ESP-IDF NimBLE)**: Pair this kit's `skills/mmc-ble-sensor/` Agent Skill with the five official [FoloToy AI Passport](https://gitee.com/FoloToy/ai-passport) skills (`passport-develop`, `passport-setup`, `passport-build`, `passport-device-test`, `passport-debug`) so your AI coding tool can integrate BLE scanning, design a custom UI, and build firmware end-to-end.
+- **Other ESP32 Chips (ESP-IDF, standalone)**: **No dependency** on AI Passport or its skills — copy `components/mmc_sensor/` directly into your ESP-IDF project (includes the open-source NimBLE scanner wrapper and prebuilt parser libraries).
+- **ARM MCUs (Cortex-M0 / M4, standalone)**: **No dependency** on AI Passport or NimBLE — include `components/mmc_sensor/include/mmc_sensor.h`, link the matching static library from `lib/mcu/`, and feed raw BLE advertisement bytes from your own BLE stack.
+- **Python Host (Windows / macOS / Linux / Raspberry Pi, standalone)**: **No dependency** on any embedded framework — use `python/mmc_sensor.py` with the prebuilt shared library in `lib/host/` (see `python/examples/scan_bleak.py` for live scanning with `bleak`).
 
 ## Supported Sensors (v1.0.0)
 

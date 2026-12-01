@@ -1,24 +1,38 @@
 ---
 name: mmc-ble-sensor
-description: Integrate MMC BLE environmental sensors (MOT-U202 Unicorn Pro2 and MHO-C122 Mini6toB) into a FoloToy AI Passport (ESP32-C3 / ESP-IDF NimBLE) firmware application or Python/C host tool using the prebuilt mmc_sensor SDK. Use when reading temperature, humidity, or battery percentage from MMC sensor broadcasts. Complements passport-develop without replacing AI Passport repository rules.
+description: Integrate MMC BLE environmental sensors (MOT-U202 Unicorn Pro2 and MHO-C122 Mini6toB) into FoloToy AI Passport (ESP32-C3 / ESP-IDF NimBLE), standalone ESP32 (ESP-IDF), ARM MCUs (Cortex-M0/M4), or Python host tools using the prebuilt mmc_sensor SDK. Use when reading temperature, humidity, or battery percentage from MMC sensor broadcasts. Complements passport-develop when targeting AI Passport; standalone for other ESP32, ARM, and Python projects.
 ---
 
 <p align="right"><a href="SKILL.zh_CN.md">简体中文</a> · <strong>English</strong></p>
 
-# Integrate MMC BLE Sensors on AI Passport
+# Integrate MMC BLE Environmental Sensors
 
-Use this skill alongside the five core FoloToy AI Passport skills (`passport-develop`, `passport-setup`, `passport-build`, `passport-device-test`, `passport-debug`). Do not override `AGENTS.md` or replace AI Passport's build, flashing, UI redesign, or validation rules.
+This skill covers four integration targets: **FoloToy AI Passport**, **other ESP32 chips (ESP-IDF)**, **ARM MCUs (Cortex-M0 / M4)**, and **Python hosts**. The supported sensor table and field-validity rules below apply to **all platforms**; follow Workflow A, B, C, or D based on your target platform.
 
-## Supported sensors (SDK v1.0.0)
+## Supported sensors (SDK v1.0.0 — all platforms)
 
-| Model | Name | Fields (`valid_mask`) | Scan mode |
+| Model | Name | Fields (`valid_mask` / non-`None`) | Scan mode |
 | --- | --- | --- | --- |
 | `MOT-U202` | Unicorn Pro2 | Temperature (`0.01 °C`), Battery (`%`) | Passive scan |
 | `MHO-C122` | Mini6toB | Temperature (`0.01 °C`), Humidity (`0.01 %RH`), Battery (`%`) | Passive scan |
 
-Always inspect `reading.valid_mask` (`MMC_SENSOR_HAS_TEMPERATURE`, `MMC_SENSOR_HAS_HUMIDITY`, `MMC_SENSOR_HAS_BATTERY_PCT`) before displaying or formatting any field. Never assume humidity is present for `MOT-U202`.
+Cross-platform rules:
+- **Never hand-write or reverse-engineer raw BLE byte offsets**; always call the public API (`mmc_sensor.h` / `mmc_scanner.h` in C, `python/mmc_sensor.py` in Python).
+- Always check field validity before displaying or formatting any value: inspect `reading.valid_mask` (`MMC_SENSOR_HAS_TEMPERATURE`, `MMC_SENSOR_HAS_HUMIDITY`, `MMC_SENSOR_HAS_BATTERY_PCT`) in C, or check `is not None` in Python. Never assume humidity is present for `MOT-U202`.
 
-## Integration workflow
+## Target platform routing (choose A / B / C / D first)
+
+Before making changes, determine the target platform from the user's request and current workspace:
+- **Proceed directly when clear**: choose **A** for a `FoloToy/ai-passport` workspace, **B** for a standalone ESP-IDF project, **C** for an ARM MCU project, or **D** when the user wants a Python host script on PC / Raspberry Pi.
+- **Ask the user first when ambiguous** (do not guess); present the 4 options clearly:
+  - **A**: FoloToy AI Passport firmware (`ESP32-C3` / ESP-IDF NimBLE)
+  - **B**: Other ESP32 chips (ESP-IDF, standalone)
+  - **C**: ARM MCUs (Cortex-M0 / M4, standalone)
+  - **D**: Python Host (Windows / macOS / Linux / Raspberry Pi, standalone)
+
+## Workflow A: FoloToy AI Passport Firmware (`ESP32-C3` / ESP-IDF NimBLE)
+
+> Use alongside the five core FoloToy AI Passport skills (`passport-develop`, `passport-setup`, `passport-build`, `passport-device-test`, `passport-debug`). Do not override `AGENTS.md` or replace AI Passport's build, flashing, UI redesign, or validation rules.
 
 1. **Clarify scenario parameters** (only ask if missing from the user request; state defaults otherwise):
    - Target sensor selection: nearest sensor by RSSI threshold (default `-85 dBm`), single bound MAC, or multi-device room list (up to 8 bound MACs).
@@ -28,7 +42,6 @@ Always inspect `reading.valid_mask` (`MMC_SENSOR_HAS_TEMPERATURE`, `MMC_SENSOR_H
 
 2. **Add the prebuilt `mmc_sensor` ESP-IDF component**:
    - This skill is **self-contained**: copy `assets/mmc_sensor/` directly from this skill's directory into the target firmware's `components/mmc_sensor/` (or from `mmc-sensor-aipassport-kit/components/mmc_sensor/` if working from a full kit checkout).
-   - Never hand-write or reverse-engineer raw BLE byte offsets. Always call the public API in `mmc_sensor.h` (`mmc_sensor_decoder_init`, `mmc_sensor_decoder_feed`, `mmc_sensor_model_name`) or the open-source NimBLE wrapper in `mmc_scanner.h`.
    - Keep `components/mmc_sensor/lib/${IDF_TARGET}/libmmc_sensor.a` intact; `CMakeLists.txt` selects the chip library automatically.
 
 3. **Configure `sdkconfig.defaults` for NimBLE Observer (critical for ESP32-C3 no-PSRAM)**:
@@ -54,9 +67,70 @@ Always inspect `reading.valid_mask` (`MMC_SENSOR_HAS_TEMPERATURE`, `MMC_SENSOR_H
    - Design an original application UI per AI Passport's mandatory UI redesign rule; do not reuse the baseline `demo_*.c` menu or visual shell.
 
 5. **Validate cleanly**:
-   - Verify the prebuilt host library / black-box test vectors (`tests/test_blackbox.c` or `tests/test_python.py` for host tools) and your application's pure logic host tests.
+   - Verify the prebuilt host library / black-box test vectors (`tests/test_blackbox.c`) and your application's pure logic host tests.
    - Run AI Passport's validation gate (`./tools/validate.sh --static` and `./tools/validate.sh --firmware`).
    - Report `Build`, `Host tests`, `Device tests`, and `Unverified` separately, and ask for explicit user approval before flashing.
+
+## Workflow B: Other ESP32 Chips (ESP-IDF, Standalone)
+
+> **No dependency** on `FoloToy/ai-passport` or the 5 `passport-*` skills. Do not apply AI Passport-only conventions such as `bsp_lvgl_lock()`, `AGENTS.md`, or `./tools/validate.sh`.
+
+1. **Add the component and verify target support**:
+   - Copy `assets/mmc_sensor/` from this skill (or `components/mmc_sensor/` from the full repository) into your ESP-IDF project's `components/mmc_sensor/`.
+   - Confirm `components/mmc_sensor/lib/${IDF_TARGET}/libmmc_sensor.a` exists (prebuilt targets currently include `esp32c2`, `esp32c3`, `esp32c6`, and `esp32h2`).
+
+2. **Enable NimBLE Observer**:
+   - Enable `CONFIG_BT_ENABLED=y`, `CONFIG_BT_NIMBLE_ENABLED=y`, and `CONFIG_BT_NIMBLE_ROLE_OBSERVER=y` in `sdkconfig.defaults` or `idf.py menuconfig` (on no-PSRAM chips, also disable unused BLE roles as in Workflow A to save SRAM).
+   - On chips without BLE hardware (receiving raw AD bytes over UART/Wi-Fi), skip NimBLE and call `mmc_sensor.h` directly.
+
+3. **Scan and consume samples safely**:
+   - Use `mmc_scanner_default_config()`, `mmc_scanner_init()`, and `mmc_scanner_start()` for passive scanning, then drain decoded samples via `mmc_scanner_pop()` in an application FreeRTOS task.
+   - Avoid blocking calls, Flash/NVS writes, or UI calls inside NimBLE GAP callbacks. For BLE + Wi-Fi coexistence on constrained chips, see `references/integration-guide.md`.
+
+4. **Build and test**:
+   - Build with `idf.py build` and run your project's unit/device tests.
+
+## Workflow C: ARM MCUs (Cortex-M0 / M4, Standalone)
+
+> **No dependency** on AI Passport, ESP-IDF, or NimBLE.
+
+1. **Obtain the public header and architecture static library**:
+   - `skills/mmc-ble-sensor/assets/` bundles only the ESP-IDF component; ARM projects require files from the full repository (`https://github.com/zenmeasure/mmc-sensor-aipassport-kit`):
+     - Public header: `components/mmc_sensor/include/mmc_sensor.h`
+     - Prebuilt static library: `lib/mcu/<cortex-m0|cortex-m4-soft|cortex-m4-hard>/libmmc_sensor.a` (choose according to core and FPU ABI).
+
+2. **Link the zero-dependency static library**:
+   - `libmmc_sensor.a` is freestanding (no FreeRTOS, `malloc`, `printf`, or floating-point runtime required); add it directly to your ARM-GCC, CMake, Makefile, or IDE linker configuration.
+
+3. **Connect your MCU's BLE stack**:
+   - Run passive BLE scanning with your chip vendor's BLE stack, initialize `mmc_sensor_decoder_t` via `mmc_sensor_decoder_init()`, and pass raw AD bytes (plus optional 7-byte address and millisecond timestamp) to `mmc_sensor_decoder_feed()` (or call stateless `mmc_sensor_parse_adv()`).
+
+4. **Verify**:
+   - Inspect `reading.valid_mask` before using each field, and validate linkage/decoding with the standard test vectors in `tests/test_blackbox.c`.
+
+## Workflow D: Python Host (Windows / macOS / Linux / Raspberry Pi, Standalone)
+
+> Runs completely standalone — **no dependency** on ESP-IDF, `FoloToy/ai-passport`, or any `passport-*` skills.
+
+1. **Check and guide Python installation**:
+   - First check whether **64-bit Python 3.10+** is installed (`python --version` or `python3 --version`, and verify bitness via `python -c "import struct; print(struct.calcsize('P')*8)"`; Windows requires 64-bit Python to load `win-x64/mmc_sensor.dll`).
+   - If Python is missing or too old, explain why it is needed and, **with user approval**, guide installation by OS:
+     - **Windows**: `winget install -e --id Python.Python.3.12` (or download from https://www.python.org/downloads/ and check `Add python.exe to PATH`).
+     - **macOS**: `brew install python@3.12` (or the official macOS installer).
+     - **Linux / Raspberry Pi**: `sudo apt update && sudo apt install -y python3 python3-venv python3-pip`.
+
+2. **Set up a virtual environment and optional BLE scanner dependency**:
+   - Recommend creating an isolated virtual environment (`python -m venv .venv`).
+   - Offline decoding via `python/mmc_sensor.py` has **zero third-party dependencies**; for live BLE scanning, install `bleak` (`pip install bleak`) with user approval.
+   - Verify host Bluetooth readiness: Bluetooth enabled on Windows/macOS (on macOS grant Bluetooth permission to the terminal/IDE under System Settings → Privacy & Security → Bluetooth); BlueZ active on Linux/Raspberry Pi (`bluetoothctl show`).
+
+3. **Locate host SDK files and call the public API**:
+   - `skills/mmc-ble-sensor/assets/` bundles only the ESP-IDF component; Python host tools require `python/mmc_sensor.py` and the matching shared library under `lib/host/<os>-<arch>/` from the full kit (`https://github.com/zenmeasure/mmc-sensor-aipassport-kit`), or setting `MMC_SENSOR_LIB_PATH`.
+   - Always use `MmcSensorDecoder`, `parse_advertisement`, or `parse_service_data`, and check `reading.humidity_pct is not None` before formatting humidity (`MOT-U202` has no humidity field).
+
+4. **Verify and run**:
+   - Run `python tests/test_python.py` first to verify shared library loading and black-box test vectors.
+   - Run or adapt `python/examples/scan_bleak.py` to test live BLE scanning on the host machine.
 
 ## Reference documents
 

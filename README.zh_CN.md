@@ -2,7 +2,12 @@
 
 # MMC Sensor Kit for FoloToy AI Passport
 
-一套面向 **FoloToy AI Passport**（`ESP32-C3` / ESP-IDF NimBLE）、**其他 ESP32 / ARM 芯片**以及 **Python 上位机**的传感器集成工具包。通过预编译解析库 + 开源 NimBLE 扫描胶水 + 配套 Agent Skill，让用户基于 [FoloToy/ai-passport](https://gitee.com/FoloToy/ai-passport) 现有的 5 个官方 Skill，轻松获取 MMC 蓝牙传感器广播包中的**温湿度、电量**等信息并打造各种创意应用。
+一套用于解析 MMC 蓝牙传感器广播包中**温湿度、电量**等信息的跨平台集成工具包，提供预编译解析库、开源 ESP-IDF NimBLE 扫描封装、Python 绑定及配套 Agent Skill。按使用场景分为以下 4 种集成方式：
+
+- **FoloToy AI Passport（`ESP32-C3` / ESP-IDF NimBLE）**：配合 [FoloToy/ai-passport](https://gitee.com/FoloToy/ai-passport) 现有的 5 个官方 Skill 与本仓库的 `skills/mmc-ble-sensor/`，让 AI 一站式完成蓝牙扫描接入、界面设计与固件开发。
+- **其他 ESP32 芯片（ESP-IDF，独立使用）**：**不依赖** AI Passport 及官方 Skill，直接将 `components/mmc_sensor/` 复制到自己的 ESP-IDF 工程即可使用（内置开源 NimBLE 扫描封装与预编译解析库）。
+- **其他 ARM 单片机（Cortex-M0 / M4，独立使用）**：**不依赖** AI Passport 和 NimBLE，引入 `components/mmc_sensor/include/mmc_sensor.h` 并链接 `lib/mcu/` 下对应架构的静态库，将自有蓝牙栈扫到的广播字节传入解析接口即可。
+- **Python 上位机（Windows / macOS / Linux / 树莓派，独立使用）**：**不依赖**任何嵌入式框架，直接使用 `python/mmc_sensor.py` 与 `lib/host/` 对应平台动态库（可参考 `python/examples/scan_bleak.py` 配合 `bleak` 实时扫描）。
 
 ## 支持型号（v1.0.0）
 
