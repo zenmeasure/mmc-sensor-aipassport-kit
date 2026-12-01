@@ -30,6 +30,19 @@ Before making changes, determine the target platform from the user's request and
   - **C**: ARM MCUs (Cortex-M0 / M4, standalone)
   - **D**: Python Host (Windows / macOS / Linux / Raspberry Pi, standalone)
 
+## Hardware & mock mode check (all platforms)
+
+When confirming the platform (A / B / C / D) and scenario parameters, if the user has not stated whether hardware is available, ask briefly:
+> **Do you have a physical MMC sensor (`MOT-U202` / `MHO-C122`) on hand?**
+> 1. **Yes**: Connect to live BLE directly
+> 2. **No, use mock data**: Preview UI/alerts with simulated data (labeled `DEMO`, switchable later)
+> 3. **No, placeholder only**: No mock data; show `--.- °C` / waiting placeholder
+
+Rules:
+- Skip this question if the user already specified hardware availability or requested simulation.
+- Implement mock data **only** when the user selects **2**: generate standard readings (`mmc_scanner_sample_t` / `mmc_sensor_reading_t` / `MmcReading`) strictly in the **app layer** (e.g. `main/` data source adapter or Python `--mock` flag) matching model capabilities (`MOT-U202` has no humidity) — **never modify the prebuilt SDK**.
+- Always display a visible `SIMULATED` / `DEMO` label in UI and logs, and **never auto-fallback to mock data when live scanning finds no sensor**.
+
 ## Workflow A: FoloToy AI Passport Firmware (`ESP32-C3` / ESP-IDF NimBLE)
 
 > Use alongside the five core FoloToy AI Passport skills (`passport-develop`, `passport-setup`, `passport-build`, `passport-device-test`, `passport-debug`). Do not override `AGENTS.md` or replace AI Passport's build, flashing, UI redesign, or validation rules.

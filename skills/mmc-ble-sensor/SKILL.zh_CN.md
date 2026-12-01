@@ -30,6 +30,19 @@ description: 在 FoloToy AI Passport（ESP32-C3 / ESP-IDF NimBLE）、其他 ESP
   - **C**：ARM 单片机（Cortex-M0 / M4，独立使用）
   - **D**：Python 上位机（Windows / macOS / Linux / 树莓派，独立使用）
 
+## 确认硬件与模拟模式（全平台通用）
+
+确认平台（A / B / C / D）与场景参数时，若用户尚未说明手头是否有硬件，顺带询问：
+> **手头有实体传感器（`MOT-U202` / `MHO-C122`）吗？**
+> 1. **有**：直接连接真实蓝牙
+> 2. **没有，先模拟**：用模拟数据预览界面/告警（会标注“模拟数据”，拿到硬件可切换）
+> 3. **没有，先占位**：不造假数据，直接做 `--.- °C` / 等待信号占位
+
+执行约束：
+- 用户已明确说明有硬件或要求模拟时直接跳过不问。
+- 仅在用户选 **2** 时提供模拟数据：仅在**应用层**（如固件 `main/` 数据源适配层或 Python `--mock` 参数）生成与真机一致的读数结构并遵守型号字段约束（`MOT-U202` 无湿度），**不修改底层 SDK**。
+- 界面与日志必须显式标注 `模拟数据` / `DEMO`，且**绝不在真实扫描失败时自动切回模拟模式**。
+
 ## 集成工作流 A：FoloToy AI Passport 固件（`ESP32-C3` / ESP-IDF NimBLE）
 
 > 与 FoloToy AI Passport 的 5 个官方核心 Skill（`passport-develop`、`passport-setup`、`passport-build`、`passport-device-test`、`passport-debug`）协同使用。严格遵守目标仓库的 `AGENTS.md`（独立 UI 设计、无 PSRAM 内存约束、LVGL 线程锁、中文字库检查、分项汇报与烧录前授权），不要覆盖官方工程规则。
