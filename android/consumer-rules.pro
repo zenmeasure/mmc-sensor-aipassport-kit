@@ -1,0 +1,4 @@
+-keep class com.zenmeasure.mmcsensor.MmcSensorBridge { *; }
+-keep class com.zenmeasure.mmcsensor.MmcModel { *; }
+-keep class com.zenmeasure.mmcsensor.MmcReading { *; }
+-keep class com.zenmeasure.mmcsensor.MmcSensorDecoder { *; }

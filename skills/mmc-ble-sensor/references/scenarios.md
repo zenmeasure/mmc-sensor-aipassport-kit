@@ -2,6 +2,8 @@
 
 # Reusable Scenario Architecture Patterns
 
+> **Scope note**: The API calls below (`mmc_scanner_*`, `cfg.allowlist`, `valid_mask`) use **ESP-IDF / AI Passport** examples; however, the core scenario patterns A–D — stale-reading expiry fallback, threshold hysteresis/debouncing, and model/humidity nullability checks (`MOT-U202` has no humidity) — apply equally to ARM MCUs, Python, Android, and iOS.
+
 ## Pattern A: Nearest single sensor (zero-setup desk companion)
 - Configure `allowlist_count = 0`, `min_rssi = -75` (desk proximity).
 - Keep one `latest_sample` struct + `updated_ms`.

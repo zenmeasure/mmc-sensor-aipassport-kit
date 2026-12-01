@@ -2,6 +2,8 @@
 
 # ESP-IDF 与 AI Passport 集成指南
 
+> **适用范围说明**：本指南中的代码示例基于 **ESP-IDF / FoloToy AI Passport**（工作流 A 与 B）。ARM 单片机、Python、Android、iOS 平台的接入步骤请参阅 `../SKILL.zh_CN.md` 中的工作流 C–F。
+
 ## 1. 引入 `mmc_sensor` 组件
 
 将本 Skill 目录自带的 `assets/mmc_sensor/`（或仓库中的 `components/mmc_sensor/`）复制到你的 AI Passport 固件工程的 `components/mmc_sensor/` 目录中。
@@ -9,7 +11,7 @@
 组件的 `CMakeLists.txt` 会自动完成以下工作：
 - 导出 `include/`（`mmc_sensor.h` 与 `mmc_scanner.h`）；
 - 按 `${IDF_TARGET}` 自动链接对应的 `lib/<chip>/libmmc_sensor.a`；
-- 仅在开启 `CONFIG_BT_NIMBLE_ENABLED` 且开启 `CONFIG_BT_NIMBLE_ROLE_OBSERVER` 时编译 `src/mmc_scanner.c`（因此无蓝牙芯片如 `esp32s2` 也可直接引入组件，通过串口/Wi-Fi 传入原始广播字节调用 `mmc_sensor_parse_adv()`）。
+- 仅在开启 `CONFIG_BT_NIMBLE_ENABLED` 且开启 `CONFIG_BT_NIMBLE_ROLE_OBSERVER` 时编译 `src/mmc_scanner.c`（因此若受支持的目标芯片 `esp32c2`/`esp32c3`/`esp32c6`/`esp32h2` 关闭 NimBLE，仍可直接编译 `mmc_sensor.h` + `libmmc_sensor.a` 并通过串口/Wi-Fi 传入原始广播字节调用 `mmc_sensor_parse_adv()`）。
 
 ## 2. ESP32-C3（无 PSRAM）最小 `sdkconfig.defaults` 配置
 

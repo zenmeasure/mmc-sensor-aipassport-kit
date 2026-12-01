@@ -2,6 +2,8 @@
 
 # 常见场景架构模式参考
 
+> **适用范围说明**：下文代码示例（`mmc_scanner_*`、`cfg.allowlist`、`valid_mask`）基于 **ESP-IDF / AI Passport**；其中模式 A~D 的**过期降级显示、阈值滞回防抖、型号与湿度判空逻辑**（`MOT-U202` 无湿度字段）同样适用于 ARM 单片机、Python、Android 与 iOS 等全平台。
+
 ## 模式 A：单传感器就近采集（零配置桌面伴侣）
 - 配置 `allowlist_count = 0`、`min_rssi = -75`（仅接收桌面近距离传感器）。
 - 维护一份 `latest_sample` 与 `updated_ms`。

@@ -1,0 +1,267 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  host-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+            c-cmd: gcc -std=c11 -Wall -Wextra -Werror -Icomponents/mmc_sensor/include tests/test_blackbox.c lib/host/linux-x64/libmmc_sensor.so -Wl,-rpath,'$ORIGIN/lib/host/linux-x64' -o test_blackbox && ./test_blackbox
+          - os: ubuntu-24.04-arm
+            python-version: "3.11"
+            c-cmd: gcc -std=c11 -Wall -Wextra -Werror -Icomponents/mmc_sensor/include tests/test_blackbox.c lib/host/linux-arm64/libmmc_sensor.so -Wl,-rpath,'$ORIGIN/lib/host/linux-arm64' -o test_blackbox && ./test_blackbox
+          - os: macos-latest
+            python-version: "3.11"
+            c-cmd: clang -std=c11 -Wall -Wextra -Werror -Icomponents/mmc_sensor/include tests/test_blackbox.c lib/host/macos-arm64/libmmc_sensor.dylib -Wl,-rpath,@executable_path/lib/host/macos-arm64 -o test_blackbox && ./test_blackbox
+          - os: windows-latest
+            python-version: "3.11"
+            c-cmd: gcc -std=c11 -Wall -Wextra -Werror -Icomponents/mmc_sensor/include tests/test_blackbox.c lib/host/win-x64/libmmc_sensor.a -o test_blackbox.exe && ./test_blackbox.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Verify SHA256SUMS and skill assets mirror (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          diff -ru components/mmc_sensor skills/mmc-ble-sensor/assets/mmc_sensor
+
+      - name: Verify ELF SONAME and Mach-O install_name
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [[ "$(uname -s)" == "Linux" ]]; then
+            arch_dir="linux-x64"
+            [[ "$(uname -m)" == "aarch64" ]] && arch_dir="linux-arm64"
+            readelf -d "lib/host/${arch_dir}/libmmc_sensor.so" | grep -E "SONAME.*libmmc_sensor\.so"
+          elif [[ "$(uname -s)" == "Darwin" ]]; then
+            for dylib in lib/host/macos-arm64/libmmc_sensor.dylib lib/host/macos-x64/libmmc_sensor.dylib; do
+              otool -D "$dylib" | grep -Fx "@rpath/libmmc_sensor.dylib"
+            done
+          fi
+
+      - name: Run Python black-box tests
+        run: python tests/test_python.py
+
+      - name: Run C black-box tests
+        shell: bash
+        run: ${{ matrix.c-cmd }}
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Compile host JNI test bridge and run unit tests
+        run: |
+          mkdir -p /tmp/mmc-jni
+          cp lib/host/linux-x64/libmmc_sensor.so /tmp/mmc-jni/libmmc_sensor.so
+          gcc -std=c11 -Wall -Wextra -Werror -fPIC -shared \
+            -I"${JAVA_HOME}/include" -I"${JAVA_HOME}/include/linux" \
+            -Icomponents/mmc_sensor/include \
+            android/src/main/cpp/mmc_sensor_jni.c \
+            -L/tmp/mmc-jni -lmmc_sensor \
+            -Wl,-rpath,'$ORIGIN' \
+            -o /tmp/mmc-jni/libmmc_sensor_jni.so
+          ! readelf -d /tmp/mmc-jni/libmmc_sensor_jni.so | grep -F "lib/host/"
+          MMC_REQUIRE_JNI=1 MMC_TEST_JNI_DIR=/tmp/mmc-jni gradle -p android testReleaseUnitTest --no-daemon
+
+      - name: Build Android AAR (arm64-v8a, armeabi-v7a, x86_64)
+        run: gradle -p android assembleRelease --no-daemon
+
+      - name: Verify 16 KB ELF PT_LOAD alignment in AAR
+        run: |
+          mkdir -p /tmp/aar-check
+          unzip -q -o android/build/outputs/aar/*-release.aar -d /tmp/aar-check
+          python3 - <<'EOF'
+          import glob, subprocess, sys
+          sos = sorted(glob.glob("/tmp/aar-check/jni/*/libmmc_sensor_jni.so"))
+          assert len(sos) == 3, f"Expected 3 ABIs, found {sos}"
+          for so in sos:
+              out = subprocess.check_output(["readelf", "-lW", so], text=True)
+              loads = [line.strip() for line in out.splitlines() if line.strip().startswith("LOAD ")]
+              assert loads, f"No PT_LOAD found in {so}"
+              for line in loads:
+                  align = line.split()[-1]
+                  assert align == "0x4000", f"{so}: expected 0x4000 align, got {line}"
+              print(f"Verified 16 KB PT_LOAD alignment: {so}")
+          EOF
+
+      - name: Upload Android AAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mmc-sensor-android-aar
+          path: android/build/outputs/aar/*.aar
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble MmcSensorCore.xcframework
+        run: bash ios/scripts/build_xcframework.sh
+
+      - name: Run Swift XCTest on iOS Simulator
+        working-directory: ios
+        run: |
+          xcodebuild -list
+          SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c "import json,sys; devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d.get('isAvailable')]; print(devs[0]['udid'])")
+          echo "Using iOS Simulator UDID: $SIM_ID"
+          xcodebuild test -scheme MmcSensor -destination "platform=iOS Simulator,id=$SIM_ID"
+
+      - name: Package MmcSensorCore.xcframework.zip
+        working-directory: ios
+        run: zip -r MmcSensorCore.xcframework.zip MmcSensorCore.xcframework
+
+      - name: Upload iOS XCFramework artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mmc-sensor-ios-xcframework
+          path: ios/MmcSensorCore.xcframework.zip
+
+  arm-mcu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ARM bare-metal GCC toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi
+
+      - name: Verify zero undefined symbols and -nostdlib bare-metal linking
+        run: |
+          cat > /tmp/baremetal_smoke.c <<'EOF'
+          #include "mmc_sensor.h"
+          #include <stddef.h>
+          void Reset_Handler(void) {
+              static const uint8_t sample[31] = {
+                  0x02, 0x01, 0x06, 0x03, 0x02, 0x09, 0x18, 0x17,
+                  0x16, 0xC4, 0xC1, 0x00, 0x00, 0x00, 0x00, 0x00,
+                  0x01, 0xEE, 0x0B, 0xE2, 0x06, 0x00, 0x00, 0x00,
+                  0x00, 0x03, 0x64, 0xE2, 0x06, 0xA0, 0x00
+              };
+              mmc_sensor_decoder_t dec;
+              mmc_sensor_decoder_init(&dec);
+              mmc_sensor_reading_t r;
+              (void)mmc_sensor_api_version();
+              (void)mmc_sensor_model_name(MMC_MODEL_MOT_U202);
+              (void)mmc_sensor_parse_adv(sample, sizeof(sample), &r);
+              (void)mmc_sensor_decoder_feed(&dec, NULL, sample, sizeof(sample), 1000, &r);
+          }
+          EOF
+
+          check_mcu() {
+            local name="$1"
+            shift
+            local lib="lib/mcu/${name}/libmmc_sensor.a"
+            echo "=== Checking ${name} ==="
+            if arm-none-eabi-nm -u "$lib" | grep -q .; then
+              echo "Unexpected undefined symbols in $lib:" >&2
+              arm-none-eabi-nm -u "$lib" >&2
+              exit 1
+            fi
+            if arm-none-eabi-readelf -S "$lib" | grep -q "\.debug_"; then
+              echo "Unexpected .debug_* sections in $lib" >&2
+              exit 1
+            fi
+            arm-none-eabi-gcc -std=c11 -Wall -Wextra -Werror "$@" \
+              -ffunction-sections -fdata-sections -nostdlib -Wl,--gc-sections -Wl,-e,Reset_Handler \
+              -Icomponents/mmc_sensor/include /tmp/baremetal_smoke.c "$lib" \
+              -o "/tmp/baremetal_${name}.elf"
+            arm-none-eabi-gcc -std=c11 -Wall -Wextra -Werror "$@" \
+              --specs=nosys.specs \
+              -Icomponents/mmc_sensor/include tests/test_blackbox.c "$lib" \
+              -o "/tmp/blackbox_${name}.elf"
+          }
+
+          check_mcu cortex-m0 -mcpu=cortex-m0 -mthumb
+          check_mcu cortex-m4-soft -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
+          check_mcu cortex-m4-hard -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16
+
+  esp-idf:
+    strategy:
+      fail-fast: false
+      matrix:
+        chip: [esp32c3, esp32c2, esp32c6, esp32h2]
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.5.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build minimal ESP-IDF NimBLE Observer app for ${{ matrix.chip }}
+        run: |
+          if [ -f /opt/esp/idf/export.sh ]; then
+            source /opt/esp/idf/export.sh
+          fi
+          rm -rf /tmp/esp_smoke
+          mkdir -p /tmp/esp_smoke/main /tmp/esp_smoke/components
+          cp -r components/mmc_sensor /tmp/esp_smoke/components/mmc_sensor
+
+          cat > /tmp/esp_smoke/CMakeLists.txt <<'EOF'
+          cmake_minimum_required(VERSION 3.16)
+          include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+          project(mmc_smoke)
+          EOF
+
+          cat > /tmp/esp_smoke/sdkconfig.defaults <<'EOF'
+          CONFIG_BT_ENABLED=y
+          CONFIG_BT_NIMBLE_ENABLED=y
+          CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+          CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+          CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=n
+          CONFIG_BT_NIMBLE_ROLE_BROADCASTER=n
+          CONFIG_BT_NIMBLE_SM_LEGACY=n
+          CONFIG_BT_NIMBLE_SM_SC=n
+          CONFIG_BT_NIMBLE_NVS_PERSIST=n
+          EOF
+
+          cat > /tmp/esp_smoke/main/CMakeLists.txt <<'EOF'
+          idf_component_register(SRCS "main.c" INCLUDE_DIRS "." REQUIRES mmc_sensor)
+          EOF
+
+          cat > /tmp/esp_smoke/main/main.c <<'EOF'
+          #include "mmc_scanner.h"
+          #include "mmc_sensor.h"
+          #include <stdio.h>
+
+          void app_main(void)
+          {
+              printf("API=0x%06lx model=%s\n",
+                     (unsigned long)mmc_sensor_api_version(),
+                     mmc_sensor_model_name(MMC_MODEL_MHO_C122));
+              mmc_scanner_config_t cfg = mmc_scanner_default_config();
+              if (mmc_scanner_init(&cfg) == ESP_OK) {
+                  (void)mmc_scanner_start(1000);
+                  mmc_scanner_sample_t sample;
+                  (void)mmc_scanner_pop(&sample, 0);
+                  (void)mmc_scanner_stop();
+                  (void)mmc_scanner_deinit();
+              }
+          }
+          EOF
+
+          idf.py -C /tmp/esp_smoke set-target "${{ matrix.chip }}" build

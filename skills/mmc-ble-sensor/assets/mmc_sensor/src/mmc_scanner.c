@@ -276,6 +276,9 @@ int mmc_scanner_start(uint32_t duration_ms)
     if (!mmc_scanner_ready()) {
         return BLE_HS_ENOTSYNCED;
     }
+    if (ble_gap_disc_active()) {
+        return 0;
+    }
     if (s_queue) {
         xQueueReset(s_queue);
     }

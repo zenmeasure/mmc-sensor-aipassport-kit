@@ -100,7 +100,7 @@ def load_library(lib_path: Optional[str | Path] = None) -> ctypes.CDLL:
     if not path.is_file():
         raise FileNotFoundError(
             f"Prebuilt mmc_sensor library not found at {path}. "
-            "Set MMC_SENSOR_LIB_PATH or rebuild via mmc-sensor-core-private/scripts/build_all.ps1."
+            "Verify lib/host/<os>-<arch>/ exists or set the MMC_SENSOR_LIB_PATH environment variable."
         )
 
     lib = ctypes.CDLL(str(path))

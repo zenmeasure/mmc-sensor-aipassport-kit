@@ -40,3 +40,10 @@ Use $passport-develop and $mmc-ble-sensor to build a 25/5 Pomodoro focus timer w
 Display countdown prominently, with temperature, humidity (if supported by the sensor), and sensor battery along the footer.
 Show a subtle dry/hot reminder badge when desk humidity < 35% or temperature > 28 C without interrupting the timer.
 ```
+
+## 6. 24-Hour Environment Trend Logger (Min/Max & Line Chart)
+```text
+Use $passport-develop and $mmc-ble-sensor to build an offline environment trend logger on a new feature/env-logger branch.
+Run an interval scan every 10 minutes to sample nearby sensors' temperature, humidity (if supported), and battery, keeping the last 24 hours of samples in memory/NVS.
+Render a clean temperature trend line chart with 24-hour min/max stats on the 240x320 screen, and use UP/DOWN to switch between temperature chart, humidity chart (when supported by the sensor), and sensor status details.
+```

@@ -19,7 +19,8 @@ set(MMC_SENSOR_LIB "${CMAKE_CURRENT_LIST_DIR}/lib/${IDF_TARGET}/libmmc_sensor.a"
 if(NOT EXISTS "${MMC_SENSOR_LIB}")
     message(FATAL_ERROR
         "Prebuilt libmmc_sensor.a not found for IDF_TARGET='${IDF_TARGET}' at '${MMC_SENSOR_LIB}'. "
-        "Check mmc-sensor-aipassport-kit supported targets or rebuild with build_esp_docker.sh.")
+        "Supported prebuilt targets are: esp32c2, esp32c3, esp32c6, esp32h2. "
+        "Verify your IDF_TARGET or components/mmc_sensor/lib/ directory.")
 endif()
 
 add_prebuilt_library(mmc_sensor_core "${MMC_SENSOR_LIB}")

@@ -22,7 +22,7 @@ def uuid_str_to_16(uuid_str: str) -> int | None:
     s = uuid_str.lower().strip()
     if len(s) == 4:
         return int(s, 16)
-    if s.endswith("-0000-1000-8000-00805f9b34fb") and len(s) == 36:
+    if len(s) == 36 and s.startswith("0000") and s.endswith("-0000-1000-8000-00805f9b34fb"):
         return int(s[4:8], 16)
     return None
 
@@ -37,13 +37,15 @@ async def main() -> None:
                 continue
             reading = decoder.feed_service_data(uuid16, payload)
             if reading is not None:
+                temp = f"{reading.temperature_c:.2f} C" if reading.temperature_c is not None else "N/A"
                 hum = f"{reading.humidity_pct:.1f}%RH" if reading.humidity_pct is not None else "N/A"
+                batt = f"{reading.battery_pct}%" if reading.battery_pct is not None else "N/A"
                 print(
                     f"[{reading.model_name}] {device.address} "
                     f"RSSI={adv_data.rssi} dBm | "
-                    f"Temp={reading.temperature_c:.2f} C | "
+                    f"Temp={temp} | "
                     f"Humidity={hum} | "
-                    f"Battery={reading.battery_pct}%"
+                    f"Battery={batt}"
                 )
 
     print("Scanning for MMC BLE sensors (MOT-U202 / MHO-C122)... Press Ctrl+C to stop.")

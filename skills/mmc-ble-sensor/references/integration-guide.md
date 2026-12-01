@@ -2,6 +2,8 @@
 
 # ESP-IDF & AI Passport Integration Guide
 
+> **Scope note**: The code examples in this guide target **ESP-IDF / FoloToy AI Passport** (Workflows A & B). For ARM MCU, Python, Android, and iOS integration steps, follow Workflows C–F in `../SKILL.md`.
+
 ## 1. Adding the `mmc_sensor` component
 
 Copy `assets/mmc_sensor/` from this skill folder (or `components/mmc_sensor/` from a full kit checkout) into `<your-passport-project>/components/mmc_sensor/`.
@@ -9,7 +11,7 @@ Copy `assets/mmc_sensor/` from this skill folder (or `components/mmc_sensor/` fr
 `CMakeLists.txt` automatically:
 - Adds `include/` (`mmc_sensor.h` and `mmc_scanner.h`);
 - Links `lib/${IDF_TARGET}/libmmc_sensor.a`;
-- Compiles `src/mmc_scanner.c` **only** when `CONFIG_BT_NIMBLE_ENABLED` and `CONFIG_BT_NIMBLE_ROLE_OBSERVER` are enabled (so non-BLE chips like `esp32s2` still compile cleanly using `mmc_sensor.h` + `libmmc_sensor.a`).
+- Compiles `src/mmc_scanner.c` **only** when `CONFIG_BT_NIMBLE_ENABLED` and `CONFIG_BT_NIMBLE_ROLE_OBSERVER` are enabled (so when NimBLE is disabled on supported targets such as `esp32c2`/`esp32c3`/`esp32c6`/`esp32h2`, you can still compile `mmc_sensor.h` + `libmmc_sensor.a` cleanly and call `mmc_sensor_parse_adv()` directly on raw AD bytes received over UART/Wi-Fi).
 
 ## 2. Minimal `sdkconfig.defaults` for ESP32-C3 (no PSRAM)
 
