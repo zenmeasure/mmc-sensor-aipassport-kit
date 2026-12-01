@@ -2,7 +2,7 @@
 
 # MMC Sensor Kit for FoloToy AI Passport
 
-A cross-platform integration kit for reading **temperature, humidity, and battery percentage** from MMC BLE sensor broadcasts — without exposing raw vendor protocol internals. Pick the integration path that fits your platform:
+A cross-platform integration kit for reading **temperature, humidity, and battery percentage** from MMC BLE sensor broadcasts — providing prebuilt parser libraries, an open-source ESP-IDF NimBLE scanner wrapper, Python bindings, and an Agent Skill. Pick the integration path that fits your platform:
 
 - **FoloToy AI Passport (`ESP32-C3` / ESP-IDF NimBLE)**: Pair this kit's `skills/mmc-ble-sensor/` Agent Skill with the five official [FoloToy AI Passport](https://gitee.com/FoloToy/ai-passport) skills (`passport-develop`, `passport-setup`, `passport-build`, `passport-device-test`, `passport-debug`) so your AI coding tool can integrate BLE scanning, design a custom UI, and build firmware end-to-end.
 - **Other ESP32 Chips (ESP-IDF, standalone)**: **No dependency** on AI Passport or its skills — copy `components/mmc_sensor/` directly into your ESP-IDF project (includes the open-source NimBLE scanner wrapper and prebuilt parser libraries).
