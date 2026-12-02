@@ -1,0 +1,9 @@
+version: "1.0.0"
+description: "Prebuilt ZenMeasure (ZM) BLE sensor advertisement parser (MOT-U202, MHO-C122) and NimBLE Observer scanner for FoloToy AI Passport / ESP-IDF."
+targets:
+  - esp32c3
+  - esp32c2
+  - esp32c6
+  - esp32h2
+dependencies:
+  idf: ">=5.2.0"

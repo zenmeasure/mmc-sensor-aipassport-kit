@@ -7,7 +7,7 @@ group = "com.zenmeasure"
 version = "1.0.0"
 
 android {
-    namespace = "com.zenmeasure.mmcsensor"
+    namespace = "com.zenmeasure.zmsensor"
     compileSdk = 35
 
     defaultConfig {
@@ -48,7 +48,7 @@ android {
 
     testOptions {
         unitTests.all {
-            val jniDir = System.getenv("MMC_TEST_JNI_DIR")
+            val jniDir = System.getenv("ZM_TEST_JNI_DIR")
             if (!jniDir.isNullOrBlank()) {
                 it.systemProperty("java.library.path", jniDir)
             }

@@ -29,7 +29,7 @@ jobs:
           unzip -q -o android/build/outputs/aar/*-release.aar -d /tmp/aar-check
           python3 - <<'EOF'
           import glob, subprocess
-          sos = sorted(glob.glob("/tmp/aar-check/jni/*/libmmc_sensor_jni.so"))
+          sos = sorted(glob.glob("/tmp/aar-check/jni/*/libzm_sensor_jni.so"))
           assert len(sos) == 3, f"Expected 3 ABIs, found {sos}"
           for so in sos:
               out = subprocess.check_output(["readelf", "-lW", so], text=True)
@@ -40,32 +40,32 @@ jobs:
       - name: Copy AAR for release
         run: |
           mkdir -p dist
-          cp android/build/outputs/aar/*-release.aar dist/mmc-sensor-android.aar
+          cp android/build/outputs/aar/*-release.aar dist/zm-sensor-android.aar
       - uses: actions/upload-artifact@v4
         with:
           name: dist-android
-          path: dist/mmc-sensor-android.aar
+          path: dist/zm-sensor-android.aar
 
   build-ios:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build MmcSensorCore.xcframework
+      - name: Build ZmSensorCore.xcframework
         run: bash ios/scripts/build_xcframework.sh
       - name: Run iOS Simulator tests
         working-directory: ios
         run: |
           xcodebuild -list
           SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c "import json,sys; devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d.get('isAvailable')]; print(devs[0]['udid'])")
-          xcodebuild test -scheme MmcSensor -destination "platform=iOS Simulator,id=$SIM_ID"
+          xcodebuild test -scheme ZmSensor -destination "platform=iOS Simulator,id=$SIM_ID"
       - name: Zip XCFramework
         run: |
           mkdir -p dist
-          (cd ios && zip -r ../dist/MmcSensorCore.xcframework.zip MmcSensorCore.xcframework)
+          (cd ios && zip -r ../dist/ZmSensorCore.xcframework.zip ZmSensorCore.xcframework)
       - uses: actions/upload-artifact@v4
         with:
           name: dist-ios
-          path: dist/MmcSensorCore.xcframework.zip
+          path: dist/ZmSensorCore.xcframework.zip
 
   publish-release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -80,7 +80,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            release-assets/mmc-sensor-android.aar
-            release-assets/MmcSensorCore.xcframework.zip
+            release-assets/zm-sensor-android.aar
+            release-assets/ZmSensorCore.xcframework.zip
             SHA256SUMS.txt
           generate_release_notes: true

@@ -15,16 +15,16 @@ jobs:
         include:
           - os: ubuntu-latest
             python-version: "3.11"
-            c-cmd: gcc -std=c11 -Wall -Wextra -Werror -Icomponents/mmc_sensor/include tests/test_blackbox.c lib/host/linux-x64/libmmc_sensor.so -Wl,-rpath,'$ORIGIN/lib/host/linux-x64' -o test_blackbox && ./test_blackbox
+            c-cmd: gcc -std=c11 -Wall -Wextra -Werror -Icomponents/zm_sensor/include tests/test_blackbox.c lib/host/linux-x64/libzm_sensor.so -Wl,-rpath,'$ORIGIN/lib/host/linux-x64' -o test_blackbox && ./test_blackbox
           - os: ubuntu-24.04-arm
             python-version: "3.11"
-            c-cmd: gcc -std=c11 -Wall -Wextra -Werror -Icomponents/mmc_sensor/include tests/test_blackbox.c lib/host/linux-arm64/libmmc_sensor.so -Wl,-rpath,'$ORIGIN/lib/host/linux-arm64' -o test_blackbox && ./test_blackbox
+            c-cmd: gcc -std=c11 -Wall -Wextra -Werror -Icomponents/zm_sensor/include tests/test_blackbox.c lib/host/linux-arm64/libzm_sensor.so -Wl,-rpath,'$ORIGIN/lib/host/linux-arm64' -o test_blackbox && ./test_blackbox
           - os: macos-latest
             python-version: "3.11"
-            c-cmd: clang -std=c11 -Wall -Wextra -Werror -Icomponents/mmc_sensor/include tests/test_blackbox.c lib/host/macos-arm64/libmmc_sensor.dylib -Wl,-rpath,@executable_path/lib/host/macos-arm64 -o test_blackbox && ./test_blackbox
+            c-cmd: clang -std=c11 -Wall -Wextra -Werror -Icomponents/zm_sensor/include tests/test_blackbox.c lib/host/macos-arm64/libzm_sensor.dylib -Wl,-rpath,@executable_path/lib/host/macos-arm64 -o test_blackbox && ./test_blackbox
           - os: windows-latest
             python-version: "3.11"
-            c-cmd: gcc -std=c11 -Wall -Wextra -Werror -Icomponents/mmc_sensor/include tests/test_blackbox.c lib/host/win-x64/libmmc_sensor.a -o test_blackbox.exe && ./test_blackbox.exe
+            c-cmd: gcc -std=c11 -Wall -Wextra -Werror -Icomponents/zm_sensor/include tests/test_blackbox.c lib/host/win-x64/libzm_sensor.a -o test_blackbox.exe && ./test_blackbox.exe
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sha256sum -c SHA256SUMS.txt
-          diff -ru components/mmc_sensor skills/mmc-ble-sensor/assets/mmc_sensor
+          diff -ru components/zm_sensor skills/zm-ble-sensor/assets/zm_sensor
 
       - name: Verify ELF SONAME and Mach-O install_name
         if: runner.os != 'Windows'
@@ -46,10 +46,10 @@ jobs:
           if [[ "$(uname -s)" == "Linux" ]]; then
             arch_dir="linux-x64"
             [[ "$(uname -m)" == "aarch64" ]] && arch_dir="linux-arm64"
-            readelf -d "lib/host/${arch_dir}/libmmc_sensor.so" | grep -E "SONAME.*libmmc_sensor\.so"
+            readelf -d "lib/host/${arch_dir}/libzm_sensor.so" | grep -E "SONAME.*libzm_sensor\.so"
           elif [[ "$(uname -s)" == "Darwin" ]]; then
-            for dylib in lib/host/macos-arm64/libmmc_sensor.dylib lib/host/macos-x64/libmmc_sensor.dylib; do
-              otool -D "$dylib" | grep -Fx "@rpath/libmmc_sensor.dylib"
+            for dylib in lib/host/macos-arm64/libzm_sensor.dylib lib/host/macos-x64/libzm_sensor.dylib; do
+              otool -D "$dylib" | grep -Fx "@rpath/libzm_sensor.dylib"
             done
           fi
 
@@ -76,17 +76,17 @@ jobs:
 
       - name: Compile host JNI test bridge and run unit tests
         run: |
-          mkdir -p /tmp/mmc-jni
-          cp lib/host/linux-x64/libmmc_sensor.so /tmp/mmc-jni/libmmc_sensor.so
+          mkdir -p /tmp/zm-jni
+          cp lib/host/linux-x64/libzm_sensor.so /tmp/zm-jni/libzm_sensor.so
           gcc -std=c11 -Wall -Wextra -Werror -fPIC -shared \
             -I"${JAVA_HOME}/include" -I"${JAVA_HOME}/include/linux" \
-            -Icomponents/mmc_sensor/include \
-            android/src/main/cpp/mmc_sensor_jni.c \
-            -L/tmp/mmc-jni -lmmc_sensor \
+            -Icomponents/zm_sensor/include \
+            android/src/main/cpp/zm_sensor_jni.c \
+            -L/tmp/zm-jni -lzm_sensor \
             -Wl,-rpath,'$ORIGIN' \
-            -o /tmp/mmc-jni/libmmc_sensor_jni.so
-          ! readelf -d /tmp/mmc-jni/libmmc_sensor_jni.so | grep -F "lib/host/"
-          MMC_REQUIRE_JNI=1 MMC_TEST_JNI_DIR=/tmp/mmc-jni gradle -p android testReleaseUnitTest --no-daemon
+            -o /tmp/zm-jni/libzm_sensor_jni.so
+          ! readelf -d /tmp/zm-jni/libzm_sensor_jni.so | grep -F "lib/host/"
+          ZM_REQUIRE_JNI=1 ZM_TEST_JNI_DIR=/tmp/zm-jni gradle -p android testReleaseUnitTest --no-daemon
 
       - name: Build Android AAR (arm64-v8a, armeabi-v7a, x86_64)
         run: gradle -p android assembleRelease --no-daemon
@@ -97,7 +97,7 @@ jobs:
           unzip -q -o android/build/outputs/aar/*-release.aar -d /tmp/aar-check
           python3 - <<'EOF'
           import glob, subprocess, sys
-          sos = sorted(glob.glob("/tmp/aar-check/jni/*/libmmc_sensor_jni.so"))
+          sos = sorted(glob.glob("/tmp/aar-check/jni/*/libzm_sensor_jni.so"))
           assert len(sos) == 3, f"Expected 3 ABIs, found {sos}"
           for so in sos:
               out = subprocess.check_output(["readelf", "-lW", so], text=True)
@@ -112,7 +112,7 @@ jobs:
       - name: Upload Android AAR artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mmc-sensor-android-aar
+          name: zm-sensor-android-aar
           path: android/build/outputs/aar/*.aar
 
   ios:
@@ -120,7 +120,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Assemble MmcSensorCore.xcframework
+      - name: Assemble ZmSensorCore.xcframework
         run: bash ios/scripts/build_xcframework.sh
 
       - name: Run Swift XCTest on iOS Simulator
@@ -129,17 +129,17 @@ jobs:
           xcodebuild -list
           SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c "import json,sys; devs=[d for r in json.load(sys.stdin)['devices'].values() for d in r if d.get('isAvailable')]; print(devs[0]['udid'])")
           echo "Using iOS Simulator UDID: $SIM_ID"
-          xcodebuild test -scheme MmcSensor -destination "platform=iOS Simulator,id=$SIM_ID"
+          xcodebuild test -scheme ZmSensor -destination "platform=iOS Simulator,id=$SIM_ID"
 
-      - name: Package MmcSensorCore.xcframework.zip
+      - name: Package ZmSensorCore.xcframework.zip
         working-directory: ios
-        run: zip -r MmcSensorCore.xcframework.zip MmcSensorCore.xcframework
+        run: zip -r ZmSensorCore.xcframework.zip ZmSensorCore.xcframework
 
       - name: Upload iOS XCFramework artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mmc-sensor-ios-xcframework
-          path: ios/MmcSensorCore.xcframework.zip
+          name: zm-sensor-ios-xcframework
+          path: ios/ZmSensorCore.xcframework.zip
 
   arm-mcu:
     runs-on: ubuntu-latest
@@ -154,7 +154,7 @@ jobs:
       - name: Verify zero undefined symbols and -nostdlib bare-metal linking
         run: |
           cat > /tmp/baremetal_smoke.c <<'EOF'
-          #include "mmc_sensor.h"
+          #include "zm_sensor.h"
           #include <stddef.h>
           void Reset_Handler(void) {
               static const uint8_t sample[31] = {
@@ -163,20 +163,20 @@ jobs:
                   0x01, 0xEE, 0x0B, 0xE2, 0x06, 0x00, 0x00, 0x00,
                   0x00, 0x03, 0x64, 0xE2, 0x06, 0xA0, 0x00
               };
-              mmc_sensor_decoder_t dec;
-              mmc_sensor_decoder_init(&dec);
-              mmc_sensor_reading_t r;
-              (void)mmc_sensor_api_version();
-              (void)mmc_sensor_model_name(MMC_MODEL_MOT_U202);
-              (void)mmc_sensor_parse_adv(sample, sizeof(sample), &r);
-              (void)mmc_sensor_decoder_feed(&dec, NULL, sample, sizeof(sample), 1000, &r);
+              zm_sensor_decoder_t dec;
+              zm_sensor_decoder_init(&dec);
+              zm_sensor_reading_t r;
+              (void)zm_sensor_api_version();
+              (void)zm_sensor_model_name(ZM_MODEL_MOT_U202);
+              (void)zm_sensor_parse_adv(sample, sizeof(sample), &r);
+              (void)zm_sensor_decoder_feed(&dec, NULL, sample, sizeof(sample), 1000, &r);
           }
           EOF
 
           check_mcu() {
             local name="$1"
             shift
-            local lib="lib/mcu/${name}/libmmc_sensor.a"
+            local lib="lib/mcu/${name}/libzm_sensor.a"
             echo "=== Checking ${name} ==="
             if arm-none-eabi-nm -u "$lib" | grep -Eq '^[[:space:]]*U '; then
               echo "Unexpected undefined symbols in $lib:" >&2
@@ -189,11 +189,11 @@ jobs:
             fi
             arm-none-eabi-gcc -std=c11 -Wall -Wextra -Werror "$@" \
               -ffunction-sections -fdata-sections -nostdlib -Wl,--gc-sections -Wl,-e,Reset_Handler \
-              -Icomponents/mmc_sensor/include /tmp/baremetal_smoke.c "$lib" \
+              -Icomponents/zm_sensor/include /tmp/baremetal_smoke.c "$lib" \
               -o "/tmp/baremetal_${name}.elf"
             arm-none-eabi-gcc -std=c11 -Wall -Wextra -Werror "$@" \
               --specs=nosys.specs \
-              -Icomponents/mmc_sensor/include tests/test_blackbox.c "$lib" \
+              -Icomponents/zm_sensor/include tests/test_blackbox.c "$lib" \
               -o "/tmp/blackbox_${name}.elf"
           }
 
@@ -220,12 +220,12 @@ jobs:
           fi
           rm -rf /tmp/esp_smoke
           mkdir -p /tmp/esp_smoke/main /tmp/esp_smoke/components
-          cp -r components/mmc_sensor /tmp/esp_smoke/components/mmc_sensor
+          cp -r components/zm_sensor /tmp/esp_smoke/components/zm_sensor
 
           cat > /tmp/esp_smoke/CMakeLists.txt <<'EOF'
           cmake_minimum_required(VERSION 3.16)
           include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-          project(mmc_smoke)
+          project(zm_smoke)
           EOF
 
           cat > /tmp/esp_smoke/sdkconfig.defaults <<'EOF'
@@ -241,26 +241,26 @@ jobs:
           EOF
 
           cat > /tmp/esp_smoke/main/CMakeLists.txt <<'EOF'
-          idf_component_register(SRCS "main.c" INCLUDE_DIRS "." REQUIRES mmc_sensor)
+          idf_component_register(SRCS "main.c" INCLUDE_DIRS "." REQUIRES zm_sensor)
           EOF
 
           cat > /tmp/esp_smoke/main/main.c <<'EOF'
-          #include "mmc_scanner.h"
-          #include "mmc_sensor.h"
+          #include "zm_scanner.h"
+          #include "zm_sensor.h"
           #include <stdio.h>
 
           void app_main(void)
           {
               printf("API=0x%06lx model=%s\n",
-                     (unsigned long)mmc_sensor_api_version(),
-                     mmc_sensor_model_name(MMC_MODEL_MHO_C122));
-              mmc_scanner_config_t cfg = mmc_scanner_default_config();
-              if (mmc_scanner_init(&cfg) == ESP_OK) {
-                  (void)mmc_scanner_start(1000);
-                  mmc_scanner_sample_t sample;
-                  (void)mmc_scanner_pop(&sample, 0);
-                  (void)mmc_scanner_stop();
-                  (void)mmc_scanner_deinit();
+                     (unsigned long)zm_sensor_api_version(),
+                     zm_sensor_model_name(ZM_MODEL_MHO_C122));
+              zm_scanner_config_t cfg = zm_scanner_default_config();
+              if (zm_scanner_init(&cfg) == ESP_OK) {
+                  (void)zm_scanner_start(1000);
+                  zm_scanner_sample_t sample;
+                  (void)zm_scanner_pop(&sample, 0);
+                  (void)zm_scanner_stop();
+                  (void)zm_scanner_deinit();
               }
           }
           EOF

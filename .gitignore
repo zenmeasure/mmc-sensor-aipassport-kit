@@ -9,4 +9,4 @@ android/build/
 android/.cxx/
 ios/.build/
 ios/.swiftpm/
-ios/MmcSensorCore.xcframework/
+ios/ZmSensorCore.xcframework/

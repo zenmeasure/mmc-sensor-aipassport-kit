@@ -1,4 +1,4 @@
-"""Example: live BLE scan on Windows / macOS / Linux / Raspberry Pi using bleak + mmc_sensor.
+"""Example: live BLE scan on Windows / macOS / Linux / Raspberry Pi using bleak + zm_sensor.
 
 Install bleak first:
     pip install bleak
@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from bleak import BleakScanner  # type: ignore
-from mmc_sensor import MmcSensorDecoder
+from zm_sensor import ZmSensorDecoder
 
 
 def uuid_str_to_16(uuid_str: str) -> int | None:
@@ -28,7 +28,7 @@ def uuid_str_to_16(uuid_str: str) -> int | None:
 
 
 async def main() -> None:
-    decoder = MmcSensorDecoder()
+    decoder = ZmSensorDecoder()
 
     def on_detect(device, adv_data) -> None:
         for uuid_str, payload in (adv_data.service_data or {}).items():
@@ -48,7 +48,7 @@ async def main() -> None:
                     f"Battery={batt}"
                 )
 
-    print("Scanning for MMC BLE sensors (MOT-U202 / MHO-C122)... Press Ctrl+C to stop.")
+    print("Scanning for ZenMeasure BLE sensors (MOT-U202 / MHO-C122)... Press Ctrl+C to stop.")
     async with BleakScanner(detection_callback=on_detect):
         while True:
             await asyncio.sleep(1.0)

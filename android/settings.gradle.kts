@@ -14,4 +14,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "mmc-sensor-android"
+rootProject.name = "zm-sensor-android"

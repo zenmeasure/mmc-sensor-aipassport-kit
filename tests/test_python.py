@@ -6,9 +6,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "python"))
 
-from mmc_sensor import (
-    MmcModel,
-    MmcSensorDecoder,
+from zm_sensor import (
+    ZmModel,
+    ZmSensorDecoder,
     parse_advertisement,
     parse_service_data,
 )
@@ -21,7 +21,7 @@ def main() -> None:
     )
     r1 = parse_advertisement(u202_raw)
     assert r1 is not None
-    assert r1.model == MmcModel.MOT_U202
+    assert r1.model == ZmModel.MOT_U202
     assert r1.model_name == "MOT-U202"
     assert r1.temperature_centi == 1762
     assert r1.temperature_c == 17.62
@@ -31,12 +31,12 @@ def main() -> None:
 
     # Desensitized MHO-C122 raw advertisement -> 19.90 C, 25.00% RH, 100% battery
     c122_raw = bytes.fromhex(
-        "02010604084d4d431116fe95ffff4614112233445566c7001964"
+        "02010603085a4d1116fe95ffff4614112233445566c7001964"
     )
-    dec = MmcSensorDecoder()
+    dec = ZmSensorDecoder()
     r2 = dec.feed(c122_raw)
     assert r2 is not None
-    assert r2.model == MmcModel.MHO_C122
+    assert r2.model == ZmModel.MHO_C122
     assert r2.model_name == "MHO-C122"
     assert r2.temperature_centi == 1990
     assert r2.humidity_centi == 2500
@@ -46,7 +46,7 @@ def main() -> None:
     # Bleak-style service_data convenience path
     r3 = parse_service_data(0x95FE, bytes.fromhex("ffff4614112233445566c9ff582a"))
     assert r3 is not None
-    assert r3.model == MmcModel.MHO_C122
+    assert r3.model == ZmModel.MHO_C122
     assert r3.temperature_c == -5.5
     assert r3.humidity_pct == 88.0
     assert r3.battery_pct == 42
@@ -54,7 +54,7 @@ def main() -> None:
     # Unrelated BLE advertisement must return None
     assert parse_advertisement(bytes.fromhex("0201060509466f6c6f")) is None
 
-    print("mmc_sensor Python black-box test: PASS")
+    print("zm_sensor Python black-box test: PASS")
 
 
 if __name__ == "__main__":

@@ -2,28 +2,28 @@
 import PackageDescription
 
 let package = Package(
-    name: "MmcSensor",
+    name: "ZmSensor",
     platforms: [
         .iOS(.v14),
     ],
     products: [
         .library(
-            name: "MmcSensor",
-            targets: ["MmcSensor"]
+            name: "ZmSensor",
+            targets: ["ZmSensor"]
         ),
     ],
     targets: [
         .binaryTarget(
-            name: "MmcSensorCore",
-            path: "MmcSensorCore.xcframework"
+            name: "ZmSensorCore",
+            path: "ZmSensorCore.xcframework"
         ),
         .target(
-            name: "MmcSensor",
-            dependencies: ["MmcSensorCore"]
+            name: "ZmSensor",
+            dependencies: ["ZmSensorCore"]
         ),
         .testTarget(
-            name: "MmcSensorTests",
-            dependencies: ["MmcSensor"]
+            name: "ZmSensorTests",
+            dependencies: ["ZmSensor"]
         ),
     ]
 )
