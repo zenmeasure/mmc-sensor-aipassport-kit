@@ -22,11 +22,14 @@ description: 在 FoloToy AI Passport（ESP32-C3 / ESP-IDF NimBLE）、其他 ESP
 - **禁止猜测或手写广播字节解析逻辑**，一律调用公开 API（C 端 `mmc_sensor.h` / `mmc_scanner.h`，Python 端 `python/mmc_sensor.py`，Android 端 `MmcSensorDecoder`，iOS 端 `MmcSensorDecoder`）。
 - 读取任何数值前**必须先校验字段是否有效**：C 端判断 `reading.valid_mask`（`MMC_SENSOR_HAS_TEMPERATURE`、`MMC_SENSOR_HAS_HUMIDITY`、`MMC_SENSOR_HAS_BATTERY_PCT`），Python/Kotlin/Swift 端判断对应属性非 `None`/`null`/`nil`；严禁假定 `MOT-U202` 包含湿度字段。
 
-## 选择目标平台（路由规则）
+## 动手前必检两步门禁（先选平台，再选硬件）
 
-开始动手前，先根据用户的描述与当前工作区判断目标平台：
-- **明确可判断时直接执行**：如工作区为 `FoloToy/ai-passport` 工程则走 **A**；普通 ESP-IDF 工程走 **B**；ARM 单片机工程走 **C**；电脑/树莓派 Python 走 **D**；Android 工程走 **E**；iOS Xcode/Swift 工程走 **F**。
-- **无法判断时，必须先向用户确认**（不要猜测），请用户从以下 6 项中选择：
+**硬规则：以下两步全部确认完毕前，严禁直接编写业务代码、创建应用文件或默认假设用户手头有实体传感器。**
+
+### 第 1 步：确定目标平台（A–F，先问这一步）
+
+- **明确可判断时直接锁定平台并进入第 2 步**：工作区或用户消息已明确平台（`FoloToy/ai-passport` -> **A**；普通 ESP-IDF -> **B**；ARM 单片机 -> **C**；电脑/树莓派 Python -> **D**；Android Gradle -> **E**；iOS Xcode/Swift -> **F**）时，直接锁定平台并立即进入**第 2 步**。
+- **无法判断时，本轮先只向用户询问平台（A–F）**（不要把第 2 步混在同一轮里提问）：
   - **A**：FoloToy AI Passport 固件（`ESP32-C3` / ESP-IDF NimBLE）
   - **B**：其他 ESP32 芯片（ESP-IDF，独立使用）
   - **C**：ARM 单片机（Cortex-M0 / M4，独立使用）
@@ -34,16 +37,17 @@ description: 在 FoloToy AI Passport（ESP32-C3 / ESP-IDF NimBLE）、其他 ESP
   - **E**：Android 手机应用（Kotlin / JNI，独立使用）
   - **F**：iOS 手机应用（Swift / CoreBluetooth，独立使用）
 
-## 确认硬件与模拟模式（全平台通用）
+### 第 2 步：确认硬件与模拟模式（平台确定后、写代码前必问）
 
-确认平台（A–F）与场景参数时，若用户尚未说明手头是否有硬件，顺带询问：
+平台确定后，若用户此前未明确说明是否有实体传感器（或要求模拟/占位），**必须单独发起一轮询问下面 3 选 1**——**严禁跳过、严禁默认按“有实体传感器”直接写代码**：
+
 > **手头有实体传感器（`MOT-U202` / `MHO-C122`）吗？**
 > 1. **有**：直接连接真实蓝牙
 > 2. **没有，先模拟**：用模拟数据预览界面/告警（会标注“模拟数据”，拿到硬件可切换）
 > 3. **没有，先占位**：不造假数据，直接做 `--.- °C` / 等待信号占位
 
 执行约束：
-- 用户已明确说明有硬件或要求模拟时直接跳过不问。
+- 仅当用户已明确说明有硬件、要模拟或要占位时，才可跳过第 2 步。
 - 仅在用户选 **2** 时提供模拟数据：仅在**应用层**（如固件 `main/` 数据源适配层或 Python `--mock` 参数）生成与真机一致的读数结构并遵守型号字段约束（`MOT-U202` 无湿度），**不修改底层 SDK**。
 - 界面与日志必须显式标注 `模拟数据` / `DEMO`，且**绝不在真实扫描失败时自动切回模拟模式**。
 

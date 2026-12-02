@@ -22,11 +22,14 @@ Cross-platform rules:
 - **Never hand-write or reverse-engineer raw BLE byte offsets**; always call the public API (`mmc_sensor.h` / `mmc_scanner.h` in C, `python/mmc_sensor.py` in Python, `MmcSensorDecoder` in Android/iOS).
 - Always check field validity before displaying or formatting any value: inspect `reading.valid_mask` (`MMC_SENSOR_HAS_TEMPERATURE`, `MMC_SENSOR_HAS_HUMIDITY`, `MMC_SENSOR_HAS_BATTERY_PCT`) in C, or check non-`None`/`null`/`nil` in Python/Kotlin/Swift. Never assume humidity is present for `MOT-U202`.
 
-## Target platform routing (choose A–F first)
+## Mandatory two-step pre-coding gate (platform first, hardware second)
 
-Before making changes, determine the target platform from the user's request and current workspace:
-- **Proceed directly when clear**: choose **A** for a `FoloToy/ai-passport` workspace, **B** for a standalone ESP-IDF project, **C** for an ARM MCU project, **D** for Python on PC / Raspberry Pi, **E** for an Android Gradle project, or **F** for an iOS Xcode / Swift project.
-- **Ask the user first when ambiguous** (do not guess); present the 6 options clearly:
+**Hard rule: Before both steps below are confirmed, NEVER write application code, create project files, or assume the user has a physical sensor.**
+
+### Step 1: Confirm target platform (A–F, ask this first)
+
+- **If clear from workspace/message**, lock the platform and proceed immediately to **Step 2** (`FoloToy/ai-passport` -> **A**, standalone ESP-IDF -> **B**, ARM MCU -> **C**, Python on PC/Raspberry Pi -> **D**, Android Gradle -> **E**, iOS Xcode/Swift -> **F**).
+- **If ambiguous, ask ONLY for the platform (A–F) in this turn** (do not bundle Step 2 into the same turn):
   - **A**: FoloToy AI Passport firmware (`ESP32-C3` / ESP-IDF NimBLE)
   - **B**: Other ESP32 chips (ESP-IDF, standalone)
   - **C**: ARM MCUs (Cortex-M0 / M4, standalone)
@@ -34,16 +37,17 @@ Before making changes, determine the target platform from the user's request and
   - **E**: Android App (Kotlin / JNI, standalone)
   - **F**: iOS App (Swift / CoreBluetooth, standalone)
 
-## Hardware & mock mode check (all platforms)
+### Step 2: Confirm hardware & mock mode (mandatory after platform is known, before coding)
 
-When confirming the platform (A–F) and scenario parameters, if the user has not stated whether hardware is available, ask briefly:
+Once the platform is chosen, if the user has not explicitly stated whether they have physical hardware (or requested mock/placeholder), **you MUST ask the 3 options below in a dedicated turn before writing any code — NEVER skip this step and NEVER assume "Yes, physical sensor"**:
+
 > **Do you have a physical MMC sensor (`MOT-U202` / `MHO-C122`) on hand?**
 > 1. **Yes**: Connect to live BLE directly
 > 2. **No, use mock data**: Preview UI/alerts with simulated data (labeled `DEMO`, switchable later)
 > 3. **No, placeholder only**: No mock data; show `--.- °C` / waiting placeholder
 
 Rules:
-- Skip this question if the user already specified hardware availability or requested simulation.
+- Skip Step 2 only if the user already stated hardware availability or requested mock/placeholder mode.
 - Implement mock data **only** when the user selects **2**: generate standard readings (`mmc_scanner_sample_t` / `mmc_sensor_reading_t` / `MmcReading`) strictly in the **app layer** (e.g. `main/` data source adapter or Python `--mock` flag) matching model capabilities (`MOT-U202` has no humidity) — **never modify the prebuilt SDK**.
 - Always display a visible `SIMULATED` / `DEMO` label in UI and logs, and **never auto-fallback to mock data when live scanning finds no sensor**.
 
