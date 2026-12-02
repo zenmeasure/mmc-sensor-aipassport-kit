@@ -178,7 +178,7 @@ jobs:
             shift
             local lib="lib/mcu/${name}/libmmc_sensor.a"
             echo "=== Checking ${name} ==="
-            if arm-none-eabi-nm -u "$lib" | grep -q .; then
+            if arm-none-eabi-nm -u "$lib" | grep -Eq '^[[:space:]]*U '; then
               echo "Unexpected undefined symbols in $lib:" >&2
               arm-none-eabi-nm -u "$lib" >&2
               exit 1
@@ -213,6 +213,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build minimal ESP-IDF NimBLE Observer app for ${{ matrix.chip }}
+        shell: bash
         run: |
           if [ -f /opt/esp/idf/export.sh ]; then
             source /opt/esp/idf/export.sh
