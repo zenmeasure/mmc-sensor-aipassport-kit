@@ -2,6 +2,11 @@
 
 # ZenMeasure (ZM) Sensor Kit
 
+> [!IMPORTANT]
+> **For AI Coding Agents (STOP before answering, asking questions, or writing code):**
+> This repository contains an Agent Skill that defines the **mandatory integration workflow and pre-coding gate**. Before doing anything else, read [`skills/zm-ble-sensor/SKILL.md`](skills/zm-ble-sensor/SKILL.md) (raw: `https://raw.githubusercontent.com/zenmeasure/zm-sensor-aipassport-kit/main/skills/zm-ble-sensor/SKILL.md`) or [`skills/zm-ble-sensor/SKILL.zh_CN.md`](skills/zm-ble-sensor/SKILL.zh_CN.md) (raw: `https://raw.githubusercontent.com/zenmeasure/zm-sensor-aipassport-kit/main/skills/zm-ble-sensor/SKILL.zh_CN.md`) in full.
+> - **Fallback rule if subfiles cannot be fetched**: **NEVER** guess, pre-select, or mark any platform as `(Recommended)`. Strictly run two sequential turns before writing code: **Turn 1** — ask the user to choose from the 6 platforms (**A**: FoloToy AI Passport, **B**: Other ESP32 / ESP-IDF, **C**: ARM MCU, **D**: Python Host, **E**: Android, **F**: iOS); **Turn 2** — ask if they have a physical sensor (**1. Yes / 2. No, mock data / 3. No, placeholder only**). Always use the prebuilt SDK APIs (`zm_sensor.h` / `zm_sensor.py` / `ZmSensorDecoder`).
+
 A cross-platform integration kit for reading **temperature, humidity, and battery percentage** from **ZenMeasure (ZM)** BLE sensor broadcasts — providing prebuilt parser libraries, an open-source ESP-IDF NimBLE scanner wrapper, Python bindings, Android/iOS wrappers, and an Agent Skill. Pick the integration path that fits your platform:
 
 - **FoloToy AI Passport (`ESP32-C3` / ESP-IDF NimBLE)**: Pair this kit's `skills/zm-ble-sensor/` Agent Skill with the five official [FoloToy AI Passport](https://gitee.com/FoloToy/ai-passport) skills (`passport-develop`, `passport-setup`, `passport-build`, `passport-device-test`, `passport-debug`) so your AI coding tool can integrate BLE scanning, design a custom UI, and build firmware end-to-end.
@@ -32,9 +37,17 @@ A cross-platform integration kit for reading **temperature, humidity, and batter
 - **`examples/`** — Copy-and-paste prompts for building custom AI Passport apps with AI coding tools.
 - **`tests/`** — Black-box C and Python integration self-tests + `SHA256SUMS.txt`.
 
+## Using with AI Coding Tools (Recommended)
+
+When asking an AI coding tool (Claude Code, Codex, Cursor, Antigravity, WorkBuddy, etc.) to integrate this kit, avoid pasting only the repository homepage URL — use one of these two methods so the Skill is never skipped:
+
+1. **One-off prompt**: Paste the direct Skill URL instead of the repo root:
+   - `https://github.com/zenmeasure/zm-sensor-aipassport-kit/blob/main/skills/zm-ble-sensor/SKILL.md`
+2. **Repeated use (local skills)**: Install [`skills/zm-ble-sensor/`](skills/zm-ble-sensor/) into your AI tool's local skills directory (note: **C / D / E / F** targets still require the full repository or Release artifacts alongside the skill).
+
 ## Quick Start: Build an AI Passport App in 3 Steps
 
-1. Clone [FoloToy/ai-passport](https://gitee.com/FoloToy/ai-passport) and ensure its 5 required `passport-*` skills are active in your AI coding tool (Claude Code, Codex, Cursor, Antigravity, etc.).
+1. Clone [FoloToy/ai-passport](https://gitee.com/FoloToy/ai-passport) and ensure its 5 required `passport-*` skills are active in your AI coding tool (Claude Code, Codex, Cursor, Antigravity, WorkBuddy, etc.).
 2. Install this kit's skill (`skills/zm-ble-sensor/`) into your AI tool's skills directory (or point your AI directly at this repository).
 3. Copy any prompt from [`examples/prompts.md`](examples/prompts.md) — or describe your own scenario — and let the AI integrate `components/zm_sensor/`, configure NimBLE Observer in `sdkconfig.defaults`, design a custom UI, build, and guide on-device testing.
 

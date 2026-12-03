@@ -2,6 +2,11 @@
 
 # ZenMeasure (ZM) Sensor Kit
 
+> [!IMPORTANT]
+> **AI 编程助手必读（提问、推荐方案或编写任何代码前请先停下）：**
+> 本仓库内置了强制集成规范与门禁流程的 Agent Skill。继续执行任何操作前，请先完整读取 [`skills/zm-ble-sensor/SKILL.zh_CN.md`](skills/zm-ble-sensor/SKILL.zh_CN.md)（直链：`https://raw.githubusercontent.com/zenmeasure/zm-sensor-aipassport-kit/main/skills/zm-ble-sensor/SKILL.zh_CN.md`）或英文版 [`skills/zm-ble-sensor/SKILL.md`](skills/zm-ble-sensor/SKILL.md)（直链：`https://raw.githubusercontent.com/zenmeasure/zm-sensor-aipassport-kit/main/skills/zm-ble-sensor/SKILL.md`）。
+> - **若当前环境无法继续抓取子文件（底线规则）**：**严禁**自行猜测、预选或给某个平台标“（推荐）”。必须严格分两轮向用户确认后再写代码：**第 1 轮**先从 6 个平台中选（**A**：FoloToy AI Passport、**B**：其他 ESP32 / ESP-IDF、**C**：ARM 单片机、**D**：Python 上位机、**E**：Android、**F**：iOS）；**第 2 轮**再确认手头是否有实体传感器（**1. 有 / 2. 没有，先模拟 / 3. 没有，先占位**）。数据解析一律调用预编译 SDK 公开接口（`zm_sensor.h` / `zm_sensor.py` / `ZmSensorDecoder`）。
+
 一套用于解析 **ZenMeasure（ZM）** 蓝牙传感器广播包中**温湿度、电量**等信息的跨平台集成工具包，提供预编译解析库、开源 ESP-IDF NimBLE 扫描封装、Python 绑定、Android/iOS 原生封装及配套 Agent Skill。按使用场景分为以下 6 种集成方式：
 
 - **FoloToy AI Passport（`ESP32-C3` / ESP-IDF NimBLE）**：配合 [FoloToy/ai-passport](https://gitee.com/FoloToy/ai-passport) 现有的 5 个官方 Skill 与本仓库的 `skills/zm-ble-sensor/`，让 AI 一站式完成蓝牙扫描接入、界面设计与固件开发。
@@ -32,9 +37,17 @@
 - **`examples/prompts.zh_CN.md`** — 面向创客的 6 个“复制即用”场景 Prompt 模板。
 - **`tests/`** — C / Python 黑盒集成自检脚本与 [`SHA256SUMS.txt`](SHA256SUMS.txt)。
 
+## 如何喂给 AI 编程工具（推荐用法）
+
+让 AI 编程工具（Claude Code、Codex、Cursor、Antigravity、WorkBuddy 等）基于本仓库开发时，**不要只贴 GitHub 仓库首页链接**，推荐下面两种方式以确保严格触发 Skill 流程：
+
+1. **单次对话使用**：直接把 Skill 文件链接发给 AI，而不是只发仓库主页：
+   - `https://github.com/zenmeasure/zm-sensor-aipassport-kit/blob/main/skills/zm-ble-sensor/SKILL.zh_CN.md`
+2. **长期复用**：将本仓库的 [`skills/zm-ble-sensor/`](skills/zm-ble-sensor/) 安装到你本地 AI 工具的 Skills 目录中（注意：**C / D / E / F** 平台仍需完整仓库或 GitHub Releases 产物配合）。
+
 ## 3 步快速上手（AI Passport）
 
-1. 克隆 [FoloToy/ai-passport](https://gitee.com/FoloToy/ai-passport)，并在你的 AI 编程工具（Claude Code / Codex / Cursor / Antigravity 等）中确保 5 个官方 `passport-*` Skill 已就绪。
+1. 克隆 [FoloToy/ai-passport](https://gitee.com/FoloToy/ai-passport)，并在你的 AI 编程工具（Claude Code / Codex / Cursor / Antigravity / WorkBuddy 等）中确保 5 个官方 `passport-*` Skill 已就绪。
 2. 安装本仓库的 `skills/zm-ble-sensor/` Skill（或直接把本仓库路径/链接告诉 AI 协助安装）。
 3. 从 [`examples/prompts.zh_CN.md`](examples/prompts.zh_CN.md) 复制任意一个场景 Prompt（或直接描述你的想法），AI 会自动引入 `components/zm_sensor/`、配置 `sdkconfig.defaults` 开启 NimBLE Observer、独立设计应用 UI 并完成编译与真机测试引导。
 
